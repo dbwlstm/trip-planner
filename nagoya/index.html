@@ -1042,8 +1042,9 @@ async function login(){if(!FBS.ready)return;const {GoogleAuthProvider,signInWith
 $('fbIn').onclick=login;
 $('fbOut').onclick=async()=>{if(FBS.api){await FBS.api.signOut(FBS.auth)}toast('로그아웃했어요')};
 let unsubTrip=null,unsubKey=null;
+function wipeLocal(msg){syncApplying=true;try{SYNC_KEYS.forEach(k=>localStorage.removeItem(k));localStorage.removeItem('nagoya-reviews-v1')}catch(e){}FM={};saveFM();try{sessionStorage.setItem('nagoya-sync-msg',msg)}catch(e){}location.reload()}
 function onUser(u){FBS.user=u;FBS.role=u?'':'';if(unsubTrip){unsubTrip();unsubTrip=null}if(unsubKey){unsubKey();unsubKey=null}window.__fbMapsKey='';
-  renderSyncBox();loginNotice();if(!u){syncState('이 브라우저에 저장됨');return}
+  renderSyncBox();loginNotice();if(!u){if(FM.syncedAt){wipeLocal('로그아웃해서 이 브라우저에 있던 일정을 지웠어요');return}syncState('이 브라우저에 저장됨');return}
   const {doc,onSnapshot,setDoc}=FBS.api;
   unsubKey=onSnapshot(doc(FBS.db,'secrets','maps'),s=>{const k=s.exists()&&s.data().key;if(k&&k!==window.__fbMapsKey){window.__fbMapsKey=k;if(!G&&getKey()===k)initMap()}},()=>{});
   syncState('일정 확인 중…');
@@ -1057,7 +1058,7 @@ function onUser(u){FBS.user=u;FBS.role=u?'':'';if(unsubTrip){unsubTrip();unsubTr
       let parsed=null;try{parsed=JSON.parse(d.data||'null')}catch(e){}
       if(parsed){applyRemote(parsed,d.savedAt,FBS.role==='owner'?'다른 기기에서 바뀐 일정을 불러왔어요':'최신 일정을 불러왔어요');return}}
     if(FBS.role==='owner'&&FM.dirty)pushNow();else syncState((FBS.role==='owner'?'저장됨 ':'보기 전용 · ')+clock(d.savedAt||Date.now()))},
-  e=>{FBS.role='denied';syncState('권한 없음');const el=$('syncNotice');el.hidden=false;el.innerHTML=`${esc(u.email)} 계정은 이 일정을 볼 권한이 없어요. 일정 주인에게 이메일 추가를 부탁하거나 다른 계정으로 로그인해 주세요. <button type="button" id="ntOut">로그아웃</button>`;$('ntOut').onclick=()=>FBS.api.signOut(FBS.auth)})}
+  e=>{FBS.role='denied';if(FM.syncedAt||localStorage.getItem(LS)){wipeLocal('이 계정은 일정을 볼 권한이 없어서, 이 브라우저에 있던 일정을 지웠어요');return}syncState('권한 없음');const el=$('syncNotice');el.hidden=false;el.innerHTML=`${esc(u.email)} 계정은 이 일정을 볼 권한이 없어요. 일정 주인에게 이메일 추가를 부탁하거나 다른 계정으로 로그인해 주세요. <button type="button" id="ntOut">로그아웃</button>`;$('ntOut').onclick=()=>FBS.api.signOut(FBS.auth)})}
 function showConflict(d){const el=$('syncNotice');el.hidden=false;
   el.innerHTML=`다른 기기에서 ${hhmm(d.savedAt)}에 바꾼 일정이 서버에 있어요. 어느 쪽을 쓸까요? <button type="button" id="ycRemote">서버 일정 불러오기</button><button type="button" id="ycLocal" class="sec">이 기기 일정으로 덮어쓰기</button>`;syncState('확인 필요');
   $('ycRemote').onclick=()=>{let p=null;try{p=JSON.parse(d.data)}catch(e){}if(p)applyRemote(p,d.savedAt,'서버 일정을 불러왔어요')};$('ycLocal').onclick=()=>{el.hidden=true;pushNow()}}
