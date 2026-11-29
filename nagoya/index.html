@@ -376,10 +376,8 @@ a.mini-b{display:inline-flex;align-items:center;text-decoration:none}
 </div></div>
 <div class="modal" id="setModal" hidden><div class="sheet">
   <h2>지도 설정</h2>
-  <div class="fld"><label for="gKey">Google Maps API 키</label><input type="text" id="gKey" autocomplete="off" spellcheck="false" placeholder="AIza…"><span class="sub2">이 브라우저에만 저장되고 백업에도 들어가지 않아요. 키의 웹사이트 제한에 <b id="gOrigin"></b> 가 들어 있어야 해요.</span></div>
-  <div class="fld"><span class="l">기기 간 동기화 (GitHub)</span><div class="ptxt" id="yStat"></div>
-    <div id="yTokRow"><div class="padd"><input type="password" id="yTok" placeholder="ghp_… (gist 권한 토큰)" autocomplete="off" spellcheck="false" aria-label="GitHub 토큰"><button type="button" class="addbtn" id="yConnect">연결</button></div><span class="sub2">토큰은 <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Nagoya%202026" target="_blank" rel="noopener">여기서 gist 권한만 체크해서</a> 만들어요. 이 브라우저에만 저장되고 백업에도 들어가지 않아요.</span></div>
-    <div class="frow" id="yOnRow" hidden style="margin:0;padding:0;overflow:visible;flex-wrap:wrap"><button type="button" class="chip" id="yShare">공유 링크 복사</button><button type="button" class="chip" id="yPull">서버에서 다시 불러오기</button><button type="button" class="chip" id="yPush">지금 올리기</button><button type="button" class="chip" id="yOff">연결 끊기</button></div></div>
+  <div class="fld"><label for="gKey">Google Maps API 키</label><input type="text" id="gKey" autocomplete="off" spellcheck="false" placeholder="AIza…"><span class="sub2">일정 주인이 로그인한 상태로 저장하면 서버에도 저장돼서, 동행인은 로그인만 하면 키를 넣지 않아도 돼요. 키의 웹사이트 제한에 <b id="gOrigin"></b> 가 들어 있어야 해요.</span></div>
+  <div class="fld"><span class="l">로그인 · 동기화</span><div class="ptxt" id="fbStat"></div><div class="frow" style="margin:0;padding:0;overflow:visible;flex-wrap:wrap"><button type="button" class="chip" id="fbIn">Google로 로그인</button><button type="button" class="chip" id="fbOut" hidden>로그아웃</button></div><span class="sub2">로그인하면 일정이 서버에 저장돼서 어느 기기에서 열어도 같아요. 허락된 구글 계정만 볼 수 있고, 일정은 주인만 고칠 수 있어요.</span></div>
   <div class="fld"><span class="l">장소 정보 (정확한 위치 · 영업시간 · 평점)</span><div class="ptxt" id="gStat"></div><div class="pbar"><i id="gBar"></i></div><div class="frow" style="margin:0;padding:0;overflow:visible;flex-wrap:wrap"><button type="button" class="chip" id="gFetch">안 가져온 곳 가져오기</button><button type="button" class="chip" id="gRefetch">전부 다시 가져오기</button></div></div>
   <div class="fld"><span class="l">구글 리뷰 (장소마다 최대 5개 + AI 요약)</span><div class="ptxt" id="rStat"></div><div class="frow" style="margin:0;padding:0;overflow:visible;flex-wrap:wrap"><button type="button" class="chip" id="rFetch">리뷰 안 가져온 곳 가져오기</button><button type="button" class="chip" id="rRefetch">리뷰 전부 다시 가져오기</button></div><span class="sub2">핀을 눌러 정보창을 고정하면 그 장소 리뷰는 자동으로 가져와요. 리뷰 문장에서 예약·웨이팅·불만 표현을 찾아 태그를 붙여요.</span></div>
   <div class="fld"><label for="gCsv">구글 지도 Takeout CSV 합치기</label><input type="file" id="gCsv" accept=".csv" multiple><span class="sub2">나고야 50km 안의 새 장소만 추가돼요. 이미 있는 장소와 짜 둔 일정은 그대로예요.</span></div>
@@ -450,7 +448,7 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTim
 function setSave(s){$('saveState').textContent=s}
 function commit(fn){fn(plan);dirty=true;render();clearTimeout(saveTimer);saveTimer=setTimeout(flush,500)}
 function flush(){const body=JSON.parse(JSON.stringify(plan));const js=JSON.stringify(body);if(js===lastSaved){dirty=false;return}
-  if(!docRef){try{localStorage.setItem(LS,js)}catch(e){}lastSaved=js;dirty=false;if(!(typeof SY!=='undefined'&&SY.token&&SY.gist))setSave(db===null?'이 브라우저에 저장됨':'');return}
+  if(!docRef){try{localStorage.setItem(LS,js)}catch(e){}lastSaved=js;dirty=false;if(!(typeof FBS!=='undefined'&&FBS.user))setSave(db===null?'이 브라우저에 저장됨':'');return}
   setSave('저장 중…');
   saveChain=saveChain.then(()=>docRef.set(body)).then(()=>{lastSaved=js;dirty=false;setSave('저장됨')}).catch(e=>{setSave('저장 실패');
     if(e&&e.code==='invalid_argument'){canWrite=false;render();toast('이 일정은 볼 수만 있어요')}else toast('저장하지 못했어요. 잠시 후 다시 바꿔보세요')})}
@@ -499,12 +497,12 @@ function apply(){}
 function clientOf(p){const r=wrap.getBoundingClientRect();if(!proj||!proj.getProjection())return{clientX:r.left+24,clientY:r.top+24};
   const pt=proj.getProjection().fromLatLngToContainerPixel(new google.maps.LatLng(p.la,p.lo));return pt?{clientX:r.left+pt.x,clientY:r.top+pt.y}:{clientX:r.left+24,clientY:r.top+24}}
 const GKEY_LS='nagoya-gmaps-key';
-function getKey(){try{const k=localStorage.getItem(GKEY_LS);if(k)return k;const old=JSON.parse(localStorage.getItem('nagoya-planner-v1')||'null');return old&&old.key||''}catch(e){return ''}}
+function getKey(){try{const k=localStorage.getItem(GKEY_LS);if(k)return k;const old=JSON.parse(localStorage.getItem('nagoya-planner-v1')||'null');return old&&old.key||window.__fbMapsKey||''}catch(e){return window.__fbMapsKey||''}}
 function loadMaps(key){
   (g=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({key,v:"weekly",language:"ko",region:"JP"});
 }
 window.gm_authFailure=()=>{G=null;$('nomap').hidden=false;$('nomapTxt').innerHTML='API 키가 거부됐어요.<br>키 값, Maps JavaScript API 사용 설정, 키의 웹사이트 제한에 지금 주소(<b>'+esc(location.origin)+'/*</b>)가 들어갔는지 확인해 주세요.'};
-async function initMap(){const key=getKey();if(!key){$('nomap').hidden=false;return}
+async function initMap(){const key=getKey();if(!key){$('nomap').hidden=false;if(typeof FBS!=='undefined'&&!FBS.user)$('nomapTxt').innerHTML='로그인하면 구글 지도가 보여요.<br>일정 주인이 허락한 구글 계정으로 로그인해 주세요.';return}
   try{loadMaps(key);
     const {Map,OverlayView,Polyline}=await google.maps.importLibrary('maps');
     const {AdvancedMarkerElement}=await google.maps.importLibrary('marker');
@@ -822,9 +820,9 @@ const setModal=$('setModal');let enriching=false;
 const enrichable=p=>!p.cu||!!p.ft;
 function enrichTargets(){return PLACES.filter(p=>enrichable(p)&&!INFO[p.s])}
 function openSet(){$('gKey').value=getKey();$('gOrigin').textContent=location.origin+'/*';renderEnrich();renderRvStat();renderSyncBox();setModal.hidden=false}
-$('setBtn').onclick=openSet;$('nomapBtn').onclick=openSet;$('gClose').onclick=()=>setModal.hidden=true;
+$('setBtn').onclick=openSet;$('nomapBtn').onclick=()=>{if(typeof FBS!=='undefined'&&FBS.ready&&!FBS.user)login();else openSet()};$('gClose').onclick=()=>setModal.hidden=true;
 setModal.addEventListener('click',e=>{if(e.target===setModal)setModal.hidden=true});
-$('gSave').onclick=()=>{const k=$('gKey').value.trim(),old=getKey();try{localStorage.setItem(GKEY_LS,k)}catch(e){}setModal.hidden=true;
+$('gSave').onclick=async()=>{const k=$('gKey').value.trim(),old=getKey();try{localStorage.setItem(GKEY_LS,k)}catch(e){}setModal.hidden=true;if(k&&await saveMapsKeyToServer(k))toast('지도 키를 저장했어요. 동행인도 로그인하면 바로 지도가 보여요');
   if(k&&k!==old){if(window.google&&window.google.maps)location.reload();else initMap()}else toast(k?'저장했어요':'키를 비웠어요')};
 $('gFetch').onclick=()=>{setModal.hidden=true;enrichAll(false)};$('gRefetch').onclick=()=>{setModal.hidden=true;enrichAll(true)};
 async function enrichAll(force){if(!G){toast('지도 설정에서 API 키를 먼저 넣어 주세요');return}if(enriching)return;enriching=true;
@@ -1010,63 +1008,68 @@ function setView(vw){const pk=vw==='pack';$('packView').hidden=!pk;$('mainView')
 $('vMap').onclick=()=>setView('map');$('vPack').onclick=()=>setView('pack');
 try{if(!plan.start){const o=JSON.parse(localStorage.getItem('nagoya-planner-v1')||'null');if(o&&o.start){const n=Math.max(1,(o.itin||[]).length||3);const e=new Date(Date.UTC(...ymd(o.start))+(n-1)*864e5).toISOString().slice(0,10);plan.start=o.start;plan.end=e;$('dStart').value=plan.start;$('dEnd').value=plan.end;dirty=true;flush()}}}catch(e){}
 
-/* ---------- 기기 간 동기화 (GitHub Gist) ---------- */
-const LSY='nagoya-sync-v1',GFILE='nagoya-2026-plan.json',GDESC='Nagoya 2026 여행 플래너 일정 (자동 동기화)';
-const SYNC_KEYS=[LS,LSP,LSC,LSI];
-const _lsSet=Storage.prototype.setItem;function _lsSet0(q){try{_lsSet.call(localStorage,LSY,JSON.stringify({view:q}))}catch(e){}}
-let SY={};try{SY=JSON.parse(localStorage.getItem(LSY)||'{}')||{}}catch(e){SY={}}
-try{const q=new URLSearchParams(location.search).get('g');if(q&&/^[0-9a-f]{20,40}$/i.test(q)){if(!SY.token&&SY.view!==q){SY={view:q};_lsSet0(q)}history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
-let syncApplying=false,syncTimer=null,syncBusy=false,syncConflict=null;
-function saveSY(){try{_lsSet.call(localStorage,LSY,JSON.stringify(SY))}catch(e){}}
-Storage.prototype.setItem=function(k,v){let same=false;try{same=this===localStorage&&this.getItem(k)===String(v)}catch(e){}_lsSet.call(this,k,v);if(!same&&this===localStorage&&!syncApplying&&SYNC_KEYS.includes(k)){if(SY.token&&SY.gist){SY.dirty=true;saveSY();scheduleSync()}else if(SY.view&&!SY.localEdit){SY.localEdit=true;saveSY()}}};
-const syncOn=()=>!!(SY.token&&SY.gist);const viewOnly=()=>!syncOn()&&!!SY.view;const gistId=()=>SY.gist||SY.view;
+/* ---------- 로그인 · 동기화 (Firebase) ---------- */
+const FB_CFG={apiKey:"AIzaSyC-6YscHcG4N7sxXWfoX5TyKXFFB3ltQtQ",authDomain:"trip-planner-aa852.firebaseapp.com",projectId:"trip-planner-aa852",storageBucket:"trip-planner-aa852.firebasestorage.app",messagingSenderId:"311972543432",appId:"1:311972543432:web:b8b2821ba37cb00ada1efd"};
+const FB_SDK='https://www.gstatic.com/firebasejs/10.12.2/',TRIP_DOC='nagoya-2026';
+const LSF='nagoya-fb-v1',SYNC_KEYS=[LS,LSP,LSC,LSI];
+const _lsSet=Storage.prototype.setItem;
+let FM={};try{FM=JSON.parse(localStorage.getItem(LSF)||'{}')||{}}catch(e){FM={}}
+const FBS={ready:false,user:null,role:'',err:'',api:null,db:null,auth:null};
+let syncApplying=false,syncTimer=null,pushing=false;
+function saveFM(){try{_lsSet.call(localStorage,LSF,JSON.stringify(FM))}catch(e){}}
+Storage.prototype.setItem=function(k,v){let same=false;try{same=this===localStorage&&this.getItem(k)===String(v)}catch(e){}_lsSet.call(this,k,v);
+  if(!same&&this===localStorage&&!syncApplying&&SYNC_KEYS.includes(k)&&FBS.role==='owner'){FM.dirty=true;saveFM();clearTimeout(syncTimer);syncState('저장 대기…');syncTimer=setTimeout(pushNow,1500)}};
 function hhmm(t){const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
-function syncState(s){$('saveState').textContent=s;const e=$('yStat');if(e)e.innerHTML=renderSyncStat()}
-function renderSyncStat(){if(viewOnly())return `보기 전용으로 연결됨${SY.syncedAt?` · ${hhmm(SY.syncedAt)} 일정`:''} · 여기서 고친 내용은 이 기기에만 남고, 다음에 열 때 서버 일정으로 바뀌어요`;if(!syncOn())return '연결 안 됨 · 일정이 이 브라우저에만 저장돼요';return `연결됨${SY.syncedAt?` · 마지막 동기화 ${hhmm(SY.syncedAt)}`:''}${SY.dirty?' · 올릴 변경 있음':''}`}
-async function gh(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,headers:{...(SY.token?{Authorization:'Bearer '+SY.token}:{}),Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
-  if(r.status===403&&!SY.token)throw new Error('잠시 후 다시 열어 주세요 (GitHub 조회 한도)');if(r.status===401)throw new Error('토큰이 맞지 않거나 만료됐어요');if(r.status===403||r.status===404&&path.startsWith('/gists/'))throw new Error(r.status===404?'동기화 파일을 찾지 못했어요':'토큰에 gist 권한이 없어요');
-  if(!r.ok)throw new Error('GitHub 응답 '+r.status);return r.json()}
+const clock=t=>hhmm(t).split(' ')[1];
+function syncState(s){$('saveState').textContent=s;renderSyncBox()}
 function localData(){const g=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};return{plan:g(LS),pack:g(LSP),custom:g(LSC)||[],info:g(LSI)||{}}}
-async function readRemote(){const g=await gh('/gists/'+gistId());const f=g.files&&g.files[GFILE];if(!f)return null;let txt=f.content;
-  if(f.truncated){const r=await fetch(f.raw_url);txt=await r.text()}try{return JSON.parse(txt)}catch(e){return null}}
-function applyRemote(d,msg){syncApplying=true;try{if(d.plan)_lsSet.call(localStorage,LS,JSON.stringify(d.plan));if(d.pack)_lsSet.call(localStorage,LSP,JSON.stringify(d.pack));
+function applyRemote(d,savedAt,msg){syncApplying=true;try{if(d.plan)_lsSet.call(localStorage,LS,JSON.stringify(d.plan));if(d.pack)_lsSet.call(localStorage,LSP,JSON.stringify(d.pack));
     _lsSet.call(localStorage,LSC,JSON.stringify(Array.isArray(d.custom)?d.custom:[]));if(d.info)_lsSet.call(localStorage,LSI,JSON.stringify(d.info))}catch(e){}
-  SY.syncedAt=d.savedAt||Date.now();SY.dirty=false;saveSY();try{sessionStorage.setItem('nagoya-sync-msg',msg||'다른 기기에서 바뀐 일정을 불러왔어요')}catch(e){}location.reload()}
-async function pushNow(force){if(!syncOn()||syncBusy)return;syncBusy=true;syncState('동기화 중…');
-  try{if(!force){const r=await readRemote();if(r&&r.savedAt&&SY.syncedAt&&r.savedAt>SY.syncedAt){syncBusy=false;showConflict(r);return}}
-    const d={v:1,savedAt:Date.now(),device:navigator.userAgent.includes('Mobile')?'휴대폰':'컴퓨터',...localData()};
-    await gh('/gists/'+SY.gist,{method:'PATCH',body:JSON.stringify({files:{[GFILE]:{content:JSON.stringify(d)}}})});
-    SY.syncedAt=d.savedAt;SY.dirty=false;saveSY();syncState('동기화됨 '+hhmm(d.savedAt).split(' ')[1]);hideConflict()}
-  catch(e){syncState('동기화 실패');toast('동기화하지 못했어요: '+e.message)}syncBusy=false}
-function scheduleSync(){clearTimeout(syncTimer);syncState('동기화 대기…');syncTimer=setTimeout(()=>pushNow(false),2000)}
-function showConflict(r){syncConflict=r;const el=$('syncNotice');el.hidden=false;
-  el.innerHTML=`${esc(r.device||'다른 기기')}에서 ${hhmm(r.savedAt)}에 바꾼 일정이 서버에 있어요. 어느 쪽을 쓸까요? <button type="button" id="ycRemote">서버 일정 불러오기</button><button type="button" id="ycLocal" class="sec">이 기기 일정으로 덮어쓰기</button>`;
-  syncState('확인 필요');$('ycRemote').onclick=()=>applyRemote(syncConflict,'서버에 있던 일정을 불러왔어요');$('ycLocal').onclick=()=>{hideConflict();pushNow(true)}}
-function hideConflict(){syncConflict=null;$('syncNotice').hidden=true}
-async function startSync(){if(!syncOn()&&!viewOnly())return;try{const m=sessionStorage.getItem('nagoya-sync-msg');if(m){sessionStorage.removeItem('nagoya-sync-msg');setTimeout(()=>toast(m),300)}}catch(e){}
-  syncState('동기화 확인 중…');
-  try{const r=await readRemote();
-    if(viewOnly()){if(r&&r.savedAt&&(!SY.syncedAt||r.savedAt>SY.syncedAt||SY.localEdit)){applyRemote(r,'공유받은 일정을 불러왔어요');return}syncState('보기 전용 · '+(SY.syncedAt?hhmm(SY.syncedAt):''));return}
-    if(r&&r.savedAt&&(!SY.syncedAt||r.savedAt>SY.syncedAt)){if(SY.dirty&&SY.syncedAt)showConflict(r);else applyRemote(r);return}
-    if(SY.dirty||!r)await pushNow(true);else syncState('동기화됨 '+hhmm(SY.syncedAt).split(' ')[1])}
-  catch(e){syncState('동기화 실패');toast('동기화 확인 실패: '+e.message)}}
-async function connectSync(){const tok=$('yTok').value.trim();if(!tok){toast('토큰을 넣어 주세요');return}
-  const b=$('yConnect');b.disabled=true;$('yStat').textContent='GitHub에 연결하는 중…';const vid=SY.view;SY={token:tok};
-  try{let found=null;if(vid){found={id:vid}}else for(let pg=1;pg<=5;pg++){const list=await gh(`/gists?per_page=100&page=${pg}`);found=list.find(g=>g.files&&g.files[GFILE]);if(found||list.length<100)break}
-    if(found){SY.gist=found.id;saveSY();const r=await readRemote();if(r&&r.savedAt){try{_lsSet.call(localStorage,'nagoya-before-sync',JSON.stringify(localData()))}catch(e){}applyRemote(r,'서버에 저장된 일정을 불러왔어요. 이 기기에 있던 일정은 따로 보관해 뒀어요');return}}
-    else{const d={v:1,savedAt:Date.now(),device:'처음 연결한 기기',...localData()};
-      const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:GDESC,public:false,files:{[GFILE]:{content:JSON.stringify(d)}}})});
-      SY.gist=g.id;SY.syncedAt=d.savedAt;SY.dirty=false;saveSY();toast('서버에 일정을 처음 저장했어요. 다른 기기에서도 같은 토큰으로 연결하면 돼요')}
-    $('yTok').value='';renderSyncBox();syncState('동기화됨 '+hhmm(SY.syncedAt||Date.now()).split(' ')[1])}
-  catch(e){SY={};saveSY();$('yStat').textContent='연결 실패: '+e.message}b.disabled=false}
-function renderSyncBox(){const on=syncOn();$('yStat').innerHTML=renderSyncStat();$('yTokRow').hidden=on;$('yOnRow').hidden=!on&&!viewOnly();$('yPush').hidden=!on;$('yShare').hidden=!on}
-$('yShare').onclick=async()=>{const u=location.origin+location.pathname+'?g='+SY.gist;try{await navigator.clipboard.writeText(u);toast('공유 링크를 복사했어요. 받은 사람은 토큰 없이 일정을 볼 수 있어요')}catch(e){$('bText').value=u;$('bText').select();toast('아래 칸의 링크를 복사해 주세요')}};
-$('yConnect').onclick=connectSync;
-$('yPull').onclick=async()=>{try{const r=await readRemote();if(r)applyRemote(r,'서버 일정을 다시 불러왔어요');else toast('서버에 저장된 일정이 없어요')}catch(e){toast(e.message)}};
-$('yPush').onclick=()=>pushNow(true);
-$('yOff').onclick=()=>{SY={};saveSY();renderSyncBox();syncState('이 브라우저에 저장됨');toast('동기화를 껐어요. 서버의 일정은 지워지지 않아요')};
+  FM.syncedAt=savedAt;FM.dirty=false;saveFM();try{sessionStorage.setItem('nagoya-sync-msg',msg)}catch(e){}location.reload()}
+async function pushNow(){if(FBS.role!=='owner'||pushing)return;pushing=true;syncState('저장 중…');const {doc,setDoc}=FBS.api;const t=Date.now();
+  try{await setDoc(doc(FBS.db,'trips',TRIP_DOC),{data:JSON.stringify(localData()),savedAt:t,by:FBS.user.email,owner:FBS.user.email},{merge:true});
+    FM.syncedAt=t;FM.dirty=false;saveFM();syncState('저장됨 '+clock(t))}
+  catch(e){syncState('저장 실패');toast('서버에 저장하지 못했어요: '+(e.code||e.message))}pushing=false}
+function renderSyncBox(){const st=$('fbStat');if(!st)return;const u=FBS.user;
+  st.innerHTML=FBS.err?`<span style="color:var(--danger)">${esc(FBS.err)}</span>`:!FBS.ready?'로그인 기능을 불러오는 중…':!u?'로그인 안 됨 · 일정이 이 브라우저에만 있어요':
+    `<b>${esc(u.email)}</b> · ${FBS.role==='owner'?'일정 수정 가능':FBS.role==='viewer'?'보기 전용':FBS.role==='denied'?'볼 권한이 없는 계정이에요':'확인 중…'}${FM.syncedAt?` · ${hhmm(FM.syncedAt)} 일정`:''}`;
+  $('fbIn').hidden=!!u||!FBS.ready;$('fbOut').hidden=!u}
+function loginNotice(){const el=$('syncNotice');if(FBS.user||!FBS.ready){el.hidden=true;return}
+  el.hidden=false;el.innerHTML='로그인하면 여행 일정과 지도가 열려요. <button type="button" id="ntLogin">Google로 로그인</button>';$('ntLogin').onclick=login}
+async function login(){if(!FBS.ready)return;const {GoogleAuthProvider,signInWithPopup,signInWithRedirect}=FBS.api;const pv=new GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});
+  try{await signInWithPopup(FBS.auth,pv)}catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))await signInWithRedirect(FBS.auth,pv);
+    else if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')toast('로그인하지 못했어요: '+(e.code||e.message))}}
+$('fbIn').onclick=login;
+$('fbOut').onclick=async()=>{if(FBS.api){await FBS.api.signOut(FBS.auth)}toast('로그아웃했어요')};
+let unsubTrip=null,unsubKey=null;
+function onUser(u){FBS.user=u;FBS.role=u?'':'';if(unsubTrip){unsubTrip();unsubTrip=null}if(unsubKey){unsubKey();unsubKey=null}window.__fbMapsKey='';
+  renderSyncBox();loginNotice();if(!u){syncState('이 브라우저에 저장됨');return}
+  const {doc,onSnapshot,setDoc}=FBS.api;
+  unsubKey=onSnapshot(doc(FBS.db,'secrets','maps'),s=>{const k=s.exists()&&s.data().key;if(k&&k!==window.__fbMapsKey){window.__fbMapsKey=k;if(!G&&getKey()===k)initMap()}},()=>{});
+  syncState('일정 확인 중…');
+  unsubTrip=onSnapshot(doc(FBS.db,'trips',TRIP_DOC),async s=>{
+    if(s.metadata.hasPendingWrites)return;
+    if(!s.exists()){try{const t=Date.now();await setDoc(doc(FBS.db,'trips',TRIP_DOC),{data:JSON.stringify(localData()),savedAt:t,by:u.email,owner:u.email});FBS.role='owner';FM.syncedAt=t;FM.dirty=false;saveFM();syncState('저장됨 '+clock(t));toast('이 기기의 일정을 서버에 처음 저장했어요')}
+      catch(e){FBS.role='viewer';syncState('보기 전용');toast('아직 공유된 일정이 없어요')}return}
+    const d=s.data();FBS.role=d.owner===u.email?'owner':'viewer';
+    if(d.savedAt&&(!FM.syncedAt||d.savedAt>FM.syncedAt)){
+      if(FBS.role==='owner'&&FM.dirty&&FM.syncedAt){showConflict(d);return}
+      let parsed=null;try{parsed=JSON.parse(d.data||'null')}catch(e){}
+      if(parsed){applyRemote(parsed,d.savedAt,FBS.role==='owner'?'다른 기기에서 바뀐 일정을 불러왔어요':'최신 일정을 불러왔어요');return}}
+    if(FBS.role==='owner'&&FM.dirty)pushNow();else syncState((FBS.role==='owner'?'저장됨 ':'보기 전용 · ')+clock(d.savedAt||Date.now()))},
+  e=>{FBS.role='denied';syncState('권한 없음');const el=$('syncNotice');el.hidden=false;el.innerHTML=`${esc(u.email)} 계정은 이 일정을 볼 권한이 없어요. 일정 주인에게 이메일 추가를 부탁하거나 다른 계정으로 로그인해 주세요. <button type="button" id="ntOut">로그아웃</button>`;$('ntOut').onclick=()=>FBS.api.signOut(FBS.auth)})}
+function showConflict(d){const el=$('syncNotice');el.hidden=false;
+  el.innerHTML=`다른 기기에서 ${hhmm(d.savedAt)}에 바꾼 일정이 서버에 있어요. 어느 쪽을 쓸까요? <button type="button" id="ycRemote">서버 일정 불러오기</button><button type="button" id="ycLocal" class="sec">이 기기 일정으로 덮어쓰기</button>`;syncState('확인 필요');
+  $('ycRemote').onclick=()=>{let p=null;try{p=JSON.parse(d.data)}catch(e){}if(p)applyRemote(p,d.savedAt,'서버 일정을 불러왔어요')};$('ycLocal').onclick=()=>{el.hidden=true;pushNow()}}
+async function saveMapsKeyToServer(k){if(FBS.role!=='owner'||!k)return false;try{await FBS.api.setDoc(FBS.api.doc(FBS.db,'secrets','maps'),{key:k,by:FBS.user.email,t:Date.now()});return true}catch(e){toast('지도 키를 서버에 저장하지 못했어요: '+(e.code||e.message));return false}}
+async function startFirebase(){try{const m=sessionStorage.getItem('nagoya-sync-msg');if(m){sessionStorage.removeItem('nagoya-sync-msg');setTimeout(()=>toast(m),400)}}catch(e){}
+  try{const [app,au,fs]=await Promise.all([import(FB_SDK+'firebase-app.js'),import(FB_SDK+'firebase-auth.js'),import(FB_SDK+'firebase-firestore.js')]);
+    const fa=app.initializeApp(FB_CFG);FBS.auth=au.getAuth(fa);FBS.db=fs.getFirestore(fa);FBS.api={...au,...fs};FBS.ready=true;
+    try{await au.getRedirectResult(FBS.auth)}catch(e){}
+    au.onAuthStateChanged(FBS.auth,onUser)}
+  catch(e){FBS.err='로그인 기능을 불러오지 못했어요: '+e.message;renderSyncBox()}}
 
-applyAllInfo();render();renderPack();if(location.hash==='#pack')setView('pack');initMap();startSync();
+applyAllInfo();render();renderPack();if(location.hash==='#pack')setView('pack');initMap();startFirebase();
 </script>
 
 </body></html>
