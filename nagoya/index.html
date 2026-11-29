@@ -379,7 +379,7 @@ a.mini-b{display:inline-flex;align-items:center;text-decoration:none}
   <div class="fld"><label for="gKey">Google Maps API 키</label><input type="text" id="gKey" autocomplete="off" spellcheck="false" placeholder="AIza…"><span class="sub2">이 브라우저에만 저장되고 백업에도 들어가지 않아요. 키의 웹사이트 제한에 <b id="gOrigin"></b> 가 들어 있어야 해요.</span></div>
   <div class="fld"><span class="l">기기 간 동기화 (GitHub)</span><div class="ptxt" id="yStat"></div>
     <div id="yTokRow"><div class="padd"><input type="password" id="yTok" placeholder="ghp_… (gist 권한 토큰)" autocomplete="off" spellcheck="false" aria-label="GitHub 토큰"><button type="button" class="addbtn" id="yConnect">연결</button></div><span class="sub2">토큰은 <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Nagoya%202026" target="_blank" rel="noopener">여기서 gist 권한만 체크해서</a> 만들어요. 이 브라우저에만 저장되고 백업에도 들어가지 않아요.</span></div>
-    <div class="frow" id="yOnRow" hidden style="margin:0;padding:0;overflow:visible;flex-wrap:wrap"><button type="button" class="chip" id="yPull">서버에서 다시 불러오기</button><button type="button" class="chip" id="yPush">지금 올리기</button><button type="button" class="chip" id="yOff">연결 끊기</button></div></div>
+    <div class="frow" id="yOnRow" hidden style="margin:0;padding:0;overflow:visible;flex-wrap:wrap"><button type="button" class="chip" id="yShare">공유 링크 복사</button><button type="button" class="chip" id="yPull">서버에서 다시 불러오기</button><button type="button" class="chip" id="yPush">지금 올리기</button><button type="button" class="chip" id="yOff">연결 끊기</button></div></div>
   <div class="fld"><span class="l">장소 정보 (정확한 위치 · 영업시간 · 평점)</span><div class="ptxt" id="gStat"></div><div class="pbar"><i id="gBar"></i></div><div class="frow" style="margin:0;padding:0;overflow:visible;flex-wrap:wrap"><button type="button" class="chip" id="gFetch">안 가져온 곳 가져오기</button><button type="button" class="chip" id="gRefetch">전부 다시 가져오기</button></div></div>
   <div class="fld"><span class="l">구글 리뷰 (장소마다 최대 5개 + AI 요약)</span><div class="ptxt" id="rStat"></div><div class="frow" style="margin:0;padding:0;overflow:visible;flex-wrap:wrap"><button type="button" class="chip" id="rFetch">리뷰 안 가져온 곳 가져오기</button><button type="button" class="chip" id="rRefetch">리뷰 전부 다시 가져오기</button></div><span class="sub2">핀을 눌러 정보창을 고정하면 그 장소 리뷰는 자동으로 가져와요. 리뷰 문장에서 예약·웨이팅·불만 표현을 찾아 태그를 붙여요.</span></div>
   <div class="fld"><label for="gCsv">구글 지도 Takeout CSV 합치기</label><input type="file" id="gCsv" accept=".csv" multiple><span class="sub2">나고야 50km 안의 새 장소만 추가돼요. 이미 있는 장소와 짜 둔 일정은 그대로예요.</span></div>
@@ -1013,20 +1013,21 @@ try{if(!plan.start){const o=JSON.parse(localStorage.getItem('nagoya-planner-v1')
 /* ---------- 기기 간 동기화 (GitHub Gist) ---------- */
 const LSY='nagoya-sync-v1',GFILE='nagoya-2026-plan.json',GDESC='Nagoya 2026 여행 플래너 일정 (자동 동기화)';
 const SYNC_KEYS=[LS,LSP,LSC,LSI];
+const _lsSet=Storage.prototype.setItem;function _lsSet0(q){try{_lsSet.call(localStorage,LSY,JSON.stringify({view:q}))}catch(e){}}
 let SY={};try{SY=JSON.parse(localStorage.getItem(LSY)||'{}')||{}}catch(e){SY={}}
+try{const q=new URLSearchParams(location.search).get('g');if(q&&/^[0-9a-f]{20,40}$/i.test(q)){if(!SY.token&&SY.view!==q){SY={view:q};_lsSet0(q)}history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
 let syncApplying=false,syncTimer=null,syncBusy=false,syncConflict=null;
-const _lsSet=Storage.prototype.setItem;
 function saveSY(){try{_lsSet.call(localStorage,LSY,JSON.stringify(SY))}catch(e){}}
-Storage.prototype.setItem=function(k,v){let same=false;try{same=this===localStorage&&this.getItem(k)===String(v)}catch(e){}_lsSet.call(this,k,v);if(!same&&this===localStorage&&!syncApplying&&SYNC_KEYS.includes(k)&&SY.token&&SY.gist){SY.dirty=true;saveSY();scheduleSync()}};
-const syncOn=()=>!!(SY.token&&SY.gist);
+Storage.prototype.setItem=function(k,v){let same=false;try{same=this===localStorage&&this.getItem(k)===String(v)}catch(e){}_lsSet.call(this,k,v);if(!same&&this===localStorage&&!syncApplying&&SYNC_KEYS.includes(k)){if(SY.token&&SY.gist){SY.dirty=true;saveSY();scheduleSync()}else if(SY.view&&!SY.localEdit){SY.localEdit=true;saveSY()}}};
+const syncOn=()=>!!(SY.token&&SY.gist);const viewOnly=()=>!syncOn()&&!!SY.view;const gistId=()=>SY.gist||SY.view;
 function hhmm(t){const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
 function syncState(s){$('saveState').textContent=s;const e=$('yStat');if(e)e.innerHTML=renderSyncStat()}
-function renderSyncStat(){if(!syncOn())return '연결 안 됨 · 일정이 이 브라우저에만 저장돼요';return `연결됨${SY.syncedAt?` · 마지막 동기화 ${hhmm(SY.syncedAt)}`:''}${SY.dirty?' · 올릴 변경 있음':''}`}
-async function gh(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
-  if(r.status===401)throw new Error('토큰이 맞지 않거나 만료됐어요');if(r.status===403||r.status===404&&path.startsWith('/gists/'))throw new Error(r.status===404?'동기화 파일을 찾지 못했어요':'토큰에 gist 권한이 없어요');
+function renderSyncStat(){if(viewOnly())return `보기 전용으로 연결됨${SY.syncedAt?` · ${hhmm(SY.syncedAt)} 일정`:''} · 여기서 고친 내용은 이 기기에만 남고, 다음에 열 때 서버 일정으로 바뀌어요`;if(!syncOn())return '연결 안 됨 · 일정이 이 브라우저에만 저장돼요';return `연결됨${SY.syncedAt?` · 마지막 동기화 ${hhmm(SY.syncedAt)}`:''}${SY.dirty?' · 올릴 변경 있음':''}`}
+async function gh(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,headers:{...(SY.token?{Authorization:'Bearer '+SY.token}:{}),Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(r.status===403&&!SY.token)throw new Error('잠시 후 다시 열어 주세요 (GitHub 조회 한도)');if(r.status===401)throw new Error('토큰이 맞지 않거나 만료됐어요');if(r.status===403||r.status===404&&path.startsWith('/gists/'))throw new Error(r.status===404?'동기화 파일을 찾지 못했어요':'토큰에 gist 권한이 없어요');
   if(!r.ok)throw new Error('GitHub 응답 '+r.status);return r.json()}
 function localData(){const g=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};return{plan:g(LS),pack:g(LSP),custom:g(LSC)||[],info:g(LSI)||{}}}
-async function readRemote(){const g=await gh('/gists/'+SY.gist);const f=g.files&&g.files[GFILE];if(!f)return null;let txt=f.content;
+async function readRemote(){const g=await gh('/gists/'+gistId());const f=g.files&&g.files[GFILE];if(!f)return null;let txt=f.content;
   if(f.truncated){const r=await fetch(f.raw_url);txt=await r.text()}try{return JSON.parse(txt)}catch(e){return null}}
 function applyRemote(d,msg){syncApplying=true;try{if(d.plan)_lsSet.call(localStorage,LS,JSON.stringify(d.plan));if(d.pack)_lsSet.call(localStorage,LSP,JSON.stringify(d.pack));
     _lsSet.call(localStorage,LSC,JSON.stringify(Array.isArray(d.custom)?d.custom:[]));if(d.info)_lsSet.call(localStorage,LSI,JSON.stringify(d.info))}catch(e){}
@@ -1042,22 +1043,24 @@ function showConflict(r){syncConflict=r;const el=$('syncNotice');el.hidden=false
   el.innerHTML=`${esc(r.device||'다른 기기')}에서 ${hhmm(r.savedAt)}에 바꾼 일정이 서버에 있어요. 어느 쪽을 쓸까요? <button type="button" id="ycRemote">서버 일정 불러오기</button><button type="button" id="ycLocal" class="sec">이 기기 일정으로 덮어쓰기</button>`;
   syncState('확인 필요');$('ycRemote').onclick=()=>applyRemote(syncConflict,'서버에 있던 일정을 불러왔어요');$('ycLocal').onclick=()=>{hideConflict();pushNow(true)}}
 function hideConflict(){syncConflict=null;$('syncNotice').hidden=true}
-async function startSync(){if(!syncOn())return;try{const m=sessionStorage.getItem('nagoya-sync-msg');if(m){sessionStorage.removeItem('nagoya-sync-msg');setTimeout(()=>toast(m),300)}}catch(e){}
+async function startSync(){if(!syncOn()&&!viewOnly())return;try{const m=sessionStorage.getItem('nagoya-sync-msg');if(m){sessionStorage.removeItem('nagoya-sync-msg');setTimeout(()=>toast(m),300)}}catch(e){}
   syncState('동기화 확인 중…');
   try{const r=await readRemote();
+    if(viewOnly()){if(r&&r.savedAt&&(!SY.syncedAt||r.savedAt>SY.syncedAt||SY.localEdit)){applyRemote(r,'공유받은 일정을 불러왔어요');return}syncState('보기 전용 · '+(SY.syncedAt?hhmm(SY.syncedAt):''));return}
     if(r&&r.savedAt&&(!SY.syncedAt||r.savedAt>SY.syncedAt)){if(SY.dirty&&SY.syncedAt)showConflict(r);else applyRemote(r);return}
     if(SY.dirty||!r)await pushNow(true);else syncState('동기화됨 '+hhmm(SY.syncedAt).split(' ')[1])}
   catch(e){syncState('동기화 실패');toast('동기화 확인 실패: '+e.message)}}
 async function connectSync(){const tok=$('yTok').value.trim();if(!tok){toast('토큰을 넣어 주세요');return}
-  const b=$('yConnect');b.disabled=true;$('yStat').textContent='GitHub에 연결하는 중…';SY={token:tok};
-  try{let found=null;for(let pg=1;pg<=5&&!found;pg++){const list=await gh(`/gists?per_page=100&page=${pg}`);found=list.find(g=>g.files&&g.files[GFILE]);if(list.length<100)break}
+  const b=$('yConnect');b.disabled=true;$('yStat').textContent='GitHub에 연결하는 중…';const vid=SY.view;SY={token:tok};
+  try{let found=null;if(vid){found={id:vid}}else for(let pg=1;pg<=5;pg++){const list=await gh(`/gists?per_page=100&page=${pg}`);found=list.find(g=>g.files&&g.files[GFILE]);if(found||list.length<100)break}
     if(found){SY.gist=found.id;saveSY();const r=await readRemote();if(r&&r.savedAt){try{_lsSet.call(localStorage,'nagoya-before-sync',JSON.stringify(localData()))}catch(e){}applyRemote(r,'서버에 저장된 일정을 불러왔어요. 이 기기에 있던 일정은 따로 보관해 뒀어요');return}}
     else{const d={v:1,savedAt:Date.now(),device:'처음 연결한 기기',...localData()};
       const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:GDESC,public:false,files:{[GFILE]:{content:JSON.stringify(d)}}})});
       SY.gist=g.id;SY.syncedAt=d.savedAt;SY.dirty=false;saveSY();toast('서버에 일정을 처음 저장했어요. 다른 기기에서도 같은 토큰으로 연결하면 돼요')}
     $('yTok').value='';renderSyncBox();syncState('동기화됨 '+hhmm(SY.syncedAt||Date.now()).split(' ')[1])}
   catch(e){SY={};saveSY();$('yStat').textContent='연결 실패: '+e.message}b.disabled=false}
-function renderSyncBox(){const on=syncOn();$('yStat').innerHTML=renderSyncStat();$('yTokRow').hidden=on;$('yOnRow').hidden=!on}
+function renderSyncBox(){const on=syncOn();$('yStat').innerHTML=renderSyncStat();$('yTokRow').hidden=on;$('yOnRow').hidden=!on&&!viewOnly();$('yPush').hidden=!on;$('yShare').hidden=!on}
+$('yShare').onclick=async()=>{const u=location.origin+location.pathname+'?g='+SY.gist;try{await navigator.clipboard.writeText(u);toast('공유 링크를 복사했어요. 받은 사람은 토큰 없이 일정을 볼 수 있어요')}catch(e){$('bText').value=u;$('bText').select();toast('아래 칸의 링크를 복사해 주세요')}};
 $('yConnect').onclick=connectSync;
 $('yPull').onclick=async()=>{try{const r=await readRemote();if(r)applyRemote(r,'서버 일정을 다시 불러왔어요');else toast('서버에 저장된 일정이 없어요')}catch(e){toast(e.message)}};
 $('yPush').onclick=()=>pushNow(true);
