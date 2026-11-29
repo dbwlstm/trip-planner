@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>여행 계획표</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+:root{--bg:#f2f4f6;--card:#fff;--fg:#191f28;--fg2:#4e5968;--muted:#6b7684;--line:#e5e8eb;--primary:#3182f6;--primary-soft:#e8f3ff;--f:"Noto Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#101215;--card:#1b1e23;--fg:#eef1f4;--fg2:#c3c9d0;--muted:#8b95a1;--line:#2b2f36;--primary:#4d94ff;--primary-soft:#1d2a3d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--f);min-height:100dvh}
+main{max-width:640px;margin:0 auto;padding:48px 20px}
+.sub{color:var(--muted);font-size:14px;margin:0}
+h1{font-size:32px;line-height:1.15;margin:4px 0 28px;font-weight:800}
+.trips{display:flex;flex-direction:column;gap:12px}
+a.trip{display:flex;align-items:center;gap:16px;background:var(--card);border-radius:20px;padding:20px;text-decoration:none;color:inherit;transition:transform .12s}
+a.trip:hover{transform:translateY(-2px)}
+a.trip:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+.badge{flex:none;width:52px;height:52px;border-radius:16px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font-weight:800;font-size:18px}
+.t{flex:1;min-width:0}.t b{display:block;font-size:18px}.t span{color:var(--fg2);font-size:14px}
+.go{color:var(--primary);font-weight:700;font-size:14px;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){a.trip{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <p class="sub">저장한 장소로 짜는 여행 일정</p>
+  <h1>여행 계획표</h1>
+  <div class="trips">
+    <a class="trip" href="nagoya/"><span class="badge">名</span><span class="t"><b>나고야</b><span>구글 지도 저장 장소 · 영업시간 · 리뷰 · 날짜별 동선</span></span><span class="go">열기 →</span></a>
+  </div>
+</main>
+</body>
+</html>
