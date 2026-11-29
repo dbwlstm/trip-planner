@@ -281,6 +281,14 @@ svg#map.drag{cursor:grabbing}
 .sub2{font-size:12px;color:var(--muted)}
 .fld input[type=file]{font:inherit;font-size:13px}
 .chip:disabled{opacity:.45;cursor:default}
+.trow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.trow .l{font-size:12.5px;color:var(--muted);font-weight:700;margin-right:2px}
+.trow input[type=date]{height:34px;border:0;border-radius:10px;background:var(--soft);color:var(--fg);font:inherit;font-size:13px;padding:0 10px}
+.titem{flex-wrap:wrap}.titem label{flex:1 1 0}
+.tmeta{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 0 6px 32px;font-size:11.5px;color:var(--muted)}
+.tbadge{font-weight:700;border-radius:6px;padding:1px 6px;background:var(--soft);color:var(--fg2);white-space:nowrap}
+.tbadge.who{background:var(--primary-soft);color:var(--primary-strong)}.tbadge.soon{background:var(--warn-soft);color:var(--warn)}.tbadge.late{background:var(--danger-soft);color:var(--danger)}
+details.tcard>summary{list-style:none;cursor:pointer}details.tcard>summary::-webkit-details-marker{display:none}
+.tcard .pch b{font-size:15px}
 .notice button.sec{background:var(--card);color:var(--primary);border:1px solid var(--primary)}
 #syncNotice{margin-top:8px}
 .glink{display:inline-block;font-size:12px;font-weight:700;color:var(--primary);text-decoration:none;margin:2px 0}.glink:hover{text-decoration:underline}
@@ -325,9 +333,10 @@ a.mini-b{display:inline-flex;align-items:center;text-decoration:none}
     </div>
   </div>
   <div class="notice" id="notice" hidden></div><div class="notice" id="syncNotice" hidden></div>
-  <div class="views" role="tablist" aria-label="화면 선택"><button type="button" role="tab" id="vMap" aria-selected="true">여행 지도</button><button type="button" role="tab" id="vPack" aria-selected="false">준비물 <span class="vcount" id="packCount"></span></button></div>
+  <div class="views" role="tablist" aria-label="화면 선택"><button type="button" role="tab" id="vMap" aria-selected="true">여행 지도</button><button type="button" role="tab" id="vPack" aria-selected="false">준비물 <span class="vcount" id="packCount"></span></button><button type="button" role="tab" id="vTodo" aria-selected="false">체크리스트 <span class="vcount" id="todoCount"></span></button></div>
   <div class="tabs" id="tabs"></div>
   <section class="pack" id="packView" hidden></section>
+  <section class="pack" id="todoView" hidden></section>
   <div class="main" id="mainView">
     <section class="mapcard">
       <div class="srow"><div class="search"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="7" r="5"></circle><path d="M11 11l3.5 3.5"></path></svg><input id="q" type="search" placeholder="장소 이름 검색" autocomplete="off" aria-label="장소 이름으로 찾기"><div class="qres" id="qres" hidden></div></div><button class="addbtn" id="addBtn" type="button">+ 장소 추가</button></div>
@@ -878,9 +887,9 @@ $('gCsv').addEventListener('change',async e=>{const files=[...e.target.files];e.
   if(!add.length){toast('새로 추가할 나고야 장소가 없어요');return}
   syncCustom([...custom,...add]);saveCustomLocal();renderEnrich();toast(`새 장소 ${add.length}곳을 추가했어요. '가져오기'로 위치를 맞춰 주세요`)});
 /* 백업 */
-$('bCopy').onclick=async()=>{let base=[];try{base=JSON.parse(localStorage.getItem(LSB)||'[]')}catch(e){}const s=JSON.stringify({v:1,plan,pack,custom,info:INFO,base});try{await navigator.clipboard.writeText(s);toast('백업을 복사했어요 (API 키는 빠져 있어요)')}catch(e){$('bText').value=s;$('bText').select();toast('아래 칸의 내용을 복사해 주세요')}};
+$('bCopy').onclick=async()=>{let base=[];try{base=JSON.parse(localStorage.getItem(LSB)||'[]')}catch(e){}const s=JSON.stringify({v:1,plan,pack,custom,info:INFO,base,todo});try{await navigator.clipboard.writeText(s);toast('백업을 복사했어요 (API 키는 빠져 있어요)')}catch(e){$('bText').value=s;$('bText').select();toast('아래 칸의 내용을 복사해 주세요')}};
 $('bLoad').onclick=()=>{try{const d=JSON.parse($('bText').value);if(!d||!d.plan)throw 0;localStorage.setItem(LS,JSON.stringify(d.plan));if(d.pack)localStorage.setItem(LSP,JSON.stringify(d.pack));
-  if(Array.isArray(d.custom))localStorage.setItem(LSC,JSON.stringify(d.custom));if(d.info)localStorage.setItem(LSI,JSON.stringify(d.info));if(Array.isArray(d.base))localStorage.setItem(LSB,JSON.stringify(d.base));setTimeout(()=>location.reload(),typeof FBS!=='undefined'&&canEdit()?2500:100)}catch(e){toast('백업 형식이 아니에요')}};
+  if(Array.isArray(d.custom))localStorage.setItem(LSC,JSON.stringify(d.custom));if(d.info)localStorage.setItem(LSI,JSON.stringify(d.info));if(Array.isArray(d.base))localStorage.setItem(LSB,JSON.stringify(d.base));if(d.todo)localStorage.setItem(LST,JSON.stringify(d.todo));setTimeout(()=>location.reload(),typeof FBS!=='undefined'&&canEdit()?2500:100)}catch(e){toast('백업 형식이 아니에요')}};
 
 /* ---------- 구글 리뷰 · AI 요약 ---------- */
 const LSR='nagoya-reviews-v1';let RV={};try{RV=JSON.parse(localStorage.getItem(LSR)||'{}')||{}}catch(e){RV={}}
@@ -1017,15 +1026,56 @@ function renderPack(){const {n,dn}=packStats();$('packCount').textContent=n?`${d
     const f=card.querySelector('.pitemadd');if(f)f.addEventListener('submit',e=>{e.preventDefault();const inp=f.querySelector('input');const t=inp.value.trim();if(!t)return;packCommit(p=>p.cats[ci].items.push({id:uid(),text:t,done:false}));const fid='add-'+c.id;setTimeout(()=>{const n2=v.querySelector(`[data-fid="${fid}"]`);if(n2)n2.focus()},0)});
     grid.appendChild(card)});
   if(focusId){const el=v.querySelector(`[data-fid="${focusId}"]`);if(el)el.focus()}}
-function setView(vw){const pk=vw==='pack';$('packView').hidden=!pk;$('mainView').hidden=pk;$('tabs').hidden=pk;$('vMap').setAttribute('aria-selected',!pk);$('vPack').setAttribute('aria-selected',pk);
-  try{history.replaceState(null,'',pk?'#pack':location.pathname+location.search)}catch(e){}if(pk){unpin();renderPack()}else fit()}
-$('vMap').onclick=()=>setView('map');$('vPack').onclick=()=>setView('pack');
+
+/* ---------- 여행 체크리스트 ---------- */
+const LST='nagoya-todo-v1';
+let todo={items:[]};try{const o=JSON.parse(localStorage.getItem(LST)||'null');if(o&&Array.isArray(o.items))todo={items:o.items}}catch(e){}
+const TODO_SUGGEST=['Visit Japan Web 등록','eSIM·유심 준비','엔화 환전','여행자 보험 가입','항공 온라인 체크인','숙소 예약 확인','교통패스 구매'];
+const tf={who:'',due:'',filter:'all',showDone:false};
+const meEmail=()=>typeof FBS!=='undefined'&&FBS.user?FBS.user.email:'';
+const nick=e=>e?String(e).split('@')[0]:'';
+function todoSave(){try{localStorage.setItem(LST,JSON.stringify(todo))}catch(e){}renderTodo()}
+function todoAdd(text){text=String(text||'').trim().slice(0,100);if(!text)return;
+  todo.items.push({id:uid(),text,who:tf.who==='me'?(meEmail()||'나'):'',due:tf.due||'',done:false,by:meEmail(),at:Date.now()});tf.due='';todoSave()}
+function dueTag(d){if(!d)return '';const t=new Date();t.setHours(0,0,0,0);const x=new Date(d+'T00:00');const n=Math.round((x-t)/864e5);
+  const lab=n<0?`${-n}일 지남`:n===0?'오늘까지':`D-${n}`;return `<span class="tbadge ${n<0?'late':n<=2?'soon':''}">${lab} · ${x.getMonth()+1}/${x.getDate()}</span>`}
+function todoStats(){const n=todo.items.length,d=todo.items.filter(i=>i.done).length;return{n,d}}
+function renderTodo(){const {n,d}=todoStats();$('todoCount').textContent=n?`${d}/${n}`:'';const v=$('todoView');if(v.hidden)return;
+  const me=meEmail();const focus=document.activeElement&&document.activeElement.id;
+  const whoChips=[['','같이'],['me',me?`나 (${nick(me)})`:'나']].map(([k,l])=>`<button type="button" class="chip" aria-pressed="${tf.who===k}" data-twho="${k}">${esc(l)}</button>`).join('');
+  let h=`<div class="phead"><div class="pprog"><div class="ptxt"><b>${n?Math.round(d/n*100):0}%</b> 완료 · ${d}/${n}개</div><div class="pbar"><i style="width:${n?d/n*100:0}%"></i></div></div>
+    <form class="padd" id="tForm" autocomplete="off"><input type="text" id="tIn" maxlength="100" placeholder="할 일 추가 (예: 지브리 파크 티켓 예매)" aria-label="새 할 일"><button type="submit" class="addbtn">추가</button></form>
+    <div class="trow"><span class="l">담당</span>${whoChips}<span class="l" style="margin-left:8px">기한</span><input type="date" id="tDue" value="${esc(tf.due)}" aria-label="기한"></div>
+    <div class="trow"><span class="l">보기</span>${[['all','전체'],['mine','내 담당'],['open','안 한 것']].map(([k,l])=>`<button type="button" class="chip" aria-pressed="${tf.filter===k}" data-tf="${k}">${l}</button>`).join('')}</div></div>`;
+  if(!n){h+=`<div class="pempty"><b>여행 전에 챙길 일을 적어 보세요</b><span>나와 동행인 누구나 추가하고 체크할 수 있어요. 아래에서 골라 바로 추가해도 돼요.</span><div class="frow" style="margin:0;padding:0;flex-wrap:wrap">${TODO_SUGGEST.map((s,i)=>`<button type="button" class="chip" data-tsug="${i}">+ ${esc(s)}</button>`).join('')}</div></div>`;v.innerHTML=h;bindTodo(v);return}
+  let items=todo.items.slice();
+  if(tf.filter==='mine')items=items.filter(i=>!i.who||i.who===me||(!me&&i.who==='나'));
+  const sorter=(a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:a.at-b.at;
+  const open=items.filter(i=>!i.done).sort(sorter),done=items.filter(i=>i.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  const row=i=>`<li class="pitem titem${i.done?' done':''}"><label><input type="checkbox" data-tchk="${i.id}" ${i.done?'checked':''}><span>${esc(i.text)}</span></label>
+      <button type="button" class="px" data-tdel="${i.id}" aria-label="할 일 삭제">×</button>
+      <div class="tmeta">${i.who?`<span class="tbadge who">${esc(i.who==='나'?'나':nick(i.who))}</span>`:'<span class="tbadge">같이</span>'}${i.done?'':dueTag(i.due)}${i.by?`<span>${esc(nick(i.by))} 추가</span>`:''}${i.done&&i.doneBy?`<span>${esc(nick(i.doneBy))} 완료${i.doneAt?' '+hhmm(i.doneAt):''}</span>`:''}</div></li>`;
+  h+=`<div class="pcard tcard"><div class="pch"><b>할 일</b><span class="pcn">${open.length}개</span></div><ul class="plist">${open.length?open.map(row).join(''):'<li class="pall">남은 할 일이 없어요</li>'}</ul></div>`;
+  if(done.length&&tf.filter!=='open')h+=`<details class="pcard tcard"${tf.showDone?' open':''} id="tDone"><summary class="pch"><b>완료</b><span class="pcn all">${done.length}개</span></summary><ul class="plist">${done.map(row).join('')}</ul></details>`;
+  v.innerHTML=h;bindTodo(v);if(focus==='tIn')$('tIn').focus()}
+function bindTodo(v){const f=$('tForm');f.addEventListener('submit',e=>{e.preventDefault();todoAdd($('tIn').value);setTimeout(()=>$('tIn')&&$('tIn').focus(),0)});
+  $('tDue').addEventListener('change',e=>{tf.due=e.target.value});
+  v.querySelectorAll('[data-twho]').forEach(b=>b.onclick=()=>{tf.who=b.dataset.twho;renderTodo()});
+  v.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{tf.filter=b.dataset.tf;renderTodo()});
+  v.querySelectorAll('[data-tsug]').forEach(b=>b.onclick=()=>todoAdd(TODO_SUGGEST[+b.dataset.tsug]));
+  v.querySelectorAll('[data-tchk]').forEach(c=>c.onchange=()=>{const it=todo.items.find(x=>x.id===c.dataset.tchk);if(!it)return;it.done=c.checked;if(c.checked){it.doneBy=meEmail();it.doneAt=Date.now()}else{delete it.doneBy;delete it.doneAt}todoSave()});
+  v.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{todo.items=todo.items.filter(x=>x.id!==b.dataset.tdel);todoSave()});
+  const dd=$('tDone');if(dd)dd.addEventListener('toggle',()=>{tf.showDone=dd.open})}
+
+function setView(vw){const pk=vw==='pack',td=vw==='todo',mp=!pk&&!td;$('packView').hidden=!pk;$('todoView').hidden=!td;$('mainView').hidden=!mp;$('tabs').hidden=!mp;$('vMap').setAttribute('aria-selected',mp);$('vPack').setAttribute('aria-selected',pk);$('vTodo').setAttribute('aria-selected',td);
+  try{history.replaceState(null,'',pk?'#pack':td?'#todo':location.pathname+location.search)}catch(e){}if(pk){unpin();renderPack()}else if(td){unpin();renderTodo()}else fit()}
+$('vMap').onclick=()=>setView('map');$('vPack').onclick=()=>setView('pack');$('vTodo').onclick=()=>setView('todo');
 try{if(!plan.start){const o=JSON.parse(localStorage.getItem('nagoya-planner-v1')||'null');if(o&&o.start){const n=Math.max(1,(o.itin||[]).length||3);const e=new Date(Date.UTC(...ymd(o.start))+(n-1)*864e5).toISOString().slice(0,10);plan.start=o.start;plan.end=e;$('dStart').value=plan.start;$('dEnd').value=plan.end;dirty=true;flush()}}}catch(e){}
 
 /* ---------- 로그인 · 동기화 (Firebase) ---------- */
 const FB_CFG={apiKey:"AIzaSyC-6YscHcG4N7sxXWfoX5TyKXFFB3ltQtQ",authDomain:"trip-planner-aa852.firebaseapp.com",projectId:"trip-planner-aa852",storageBucket:"trip-planner-aa852.firebasestorage.app",messagingSenderId:"311972543432",appId:"1:311972543432:web:b8b2821ba37cb00ada1efd"};
 const FB_SDK='https://www.gstatic.com/firebasejs/10.12.2/',TRIP_DOC='nagoya-2026';
-const LSF='nagoya-fb-v1',SYNC_KEYS=[LS,LSP,LSC,LSI,LSB];
+const LSF='nagoya-fb-v1',SYNC_KEYS=[LS,LSP,LSC,LSI,LSB,LST];
 const _lsSet=Storage.prototype.setItem;
 let FM={};try{FM=JSON.parse(localStorage.getItem(LSF)||'{}')||{}}catch(e){FM={}}
 const FBS={ready:false,user:null,role:'',err:'',api:null,db:null,auth:null};
@@ -1037,9 +1087,9 @@ Storage.prototype.setItem=function(k,v){let same=false;try{same=this===localStor
 function hhmm(t){const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
 const clock=t=>hhmm(t).split(' ')[1];
 function syncState(s){$('saveState').textContent=s;renderSyncBox()}
-function localData(){const g=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};return{plan:g(LS),pack:g(LSP),custom:g(LSC)||[],info:g(LSI)||{},base:g(LSB)||[]}}
+function localData(){const g=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};return{plan:g(LS),pack:g(LSP),custom:g(LSC)||[],info:g(LSI)||{},base:g(LSB)||[],todo:g(LST)}}
 function applyRemote(d,savedAt,msg){syncApplying=true;try{if(d.plan)_lsSet.call(localStorage,LS,JSON.stringify(d.plan));if(d.pack)_lsSet.call(localStorage,LSP,JSON.stringify(d.pack));
-    _lsSet.call(localStorage,LSC,JSON.stringify(Array.isArray(d.custom)?d.custom:[]));if(d.info)_lsSet.call(localStorage,LSI,JSON.stringify(d.info));if(Array.isArray(d.base))_lsSet.call(localStorage,LSB,JSON.stringify(d.base))}catch(e){}
+    _lsSet.call(localStorage,LSC,JSON.stringify(Array.isArray(d.custom)?d.custom:[]));if(d.info)_lsSet.call(localStorage,LSI,JSON.stringify(d.info));if(Array.isArray(d.base))_lsSet.call(localStorage,LSB,JSON.stringify(d.base));if(d.todo)_lsSet.call(localStorage,LST,JSON.stringify(d.todo))}catch(e){}
   FM.syncedAt=savedAt;FM.dirty=false;saveFM();try{sessionStorage.setItem('nagoya-sync-msg',msg)}catch(e){}location.reload()}
 async function pushNow(){if(!canEdit()||pushing)return;pushing=true;syncState('저장 중…');const {doc,setDoc}=FBS.api;const t=Date.now();
   try{await setDoc(doc(FBS.db,'trips',TRIP_DOC),{data:JSON.stringify(localData()),savedAt:t,by:FBS.user.email},{merge:true});
@@ -1085,7 +1135,7 @@ async function startFirebase(){try{const m=sessionStorage.getItem('nagoya-sync-m
     au.onAuthStateChanged(FBS.auth,onUser)}
   catch(e){FBS.err='로그인 기능을 불러오지 못했어요: '+e.message;renderSyncBox()}}
 
-applyAllInfo();render();renderPack();if(location.hash==='#pack')setView('pack');initMap();startFirebase();
+applyAllInfo();render();renderPack();if(location.hash==='#pack')setView('pack');else if(location.hash==='#todo')setView('todo');renderTodo();initMap();startFirebase();
 </script>
 
 </body></html>
