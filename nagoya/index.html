@@ -1,5 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>나고야 여행 지도</title>
+<title>Nagoya 2026</title>
+<meta property="og:title" content="Nagoya 2026">
+<meta property="og:description" content="나고야 여행 일정 · 저장한 장소 지도">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
@@ -313,7 +315,7 @@ a.mini-b{display:inline-flex;align-items:center;text-decoration:none}
 </style>
 <div class="app">
   <div class="top">
-    <div class="ttl"><span class="range" id="range">여행 날짜를 넣으면 날짜별 일정을 짤 수 있어요</span><h1>나고야 여행</h1></div>
+    <div class="ttl"><span class="range" id="range">여행 날짜를 넣으면 날짜별 일정을 짤 수 있어요</span><h1>Nagoya 2026</h1></div>
     <div class="dates">
       <label for="dStart">가는 날</label><input type="date" id="dStart">
       <label for="dEnd">오는 날</label><input type="date" id="dEnd">
@@ -691,7 +693,7 @@ async function exportDay(d){const day=getDay(d);const stops=day.stops.map(x=>({x
   const mapH=560,headH=200;let listH=0;rows.forEach((r,i)=>{listH+=r.h+(i?44:0)});const H=headH+mapH+48+listH+110;
   const cv=document.createElement('canvas');const S=2;cv.width=W*S;cv.height=H*S;const g=cv.getContext('2d');g.scale(S,S);
   g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.textBaseline='alphabetic';
-  g.fillStyle=C.sub;g.font=`500 24px ${F}`;g.fillText('나고야 여행',PAD,72);
+  g.fillStyle=C.sub;g.font=`500 24px ${F}`;g.fillText('Nagoya 2026',PAD,72);
   g.fillStyle=C.fg;g.font=`800 46px ${F}`;g.fillText(`DAY ${dayIdx(d)} · ${md(d)} (${wd})`,PAD,128);
   if(day.title){g.fillStyle=C.pri;g.font=`700 30px ${F}`;g.fillText(fit(day.title,`700 30px ${F}`,W-PAD*2),PAD,172)}
   const mx=PAD,my=headH,mw=W-PAD*2,mh=mapH;g.save();g.beginPath();g.roundRect?g.roundRect(mx,my,mw,mh,28):g.rect(mx,my,mw,mh);g.clip();g.fillStyle='#eef2f6';g.fillRect(mx,my,mw,mh);
